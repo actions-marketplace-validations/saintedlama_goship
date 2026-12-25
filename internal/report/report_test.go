@@ -1,12 +1,15 @@
 package report
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
-	"github.com/saintedlama/goship/internal/coverage"
-	"github.com/saintedlama/goship/internal/tester"
+	"github.com/saintedlama/goship/v2/internal/coverage"
+	"github.com/saintedlama/goship/v2/internal/tester"
 )
 
 func singlePassResult() *tester.Results {
@@ -47,30 +50,30 @@ func singleFailResult() *tester.Results {
 }
 
 func TestBuildMarkdown_PassHeading(t *testing.T) {
-	md := buildTestMarkdown(singlePassResult())
-	assert.Contains(t, md, "🔭 Tests")
-	assert.Contains(t, md, "2 total")
-	assert.Contains(t, md, "2 passed")
+	md := buildTestMarkdown(singlePassResult(), 0)
+	assert.Contains(t, md, "## 🧪 Tests")
+	assert.Contains(t, md, "2 total, 2 passed, 0 failed, 0 skipped")
+	assert.NotContains(t, md, "✅ 2 total")
 }
 
 func TestBuildMarkdown_FailHeading(t *testing.T) {
-	md := buildTestMarkdown(singleFailResult())
+	md := buildTestMarkdown(singleFailResult(), 0)
 	assert.Contains(t, md, "1 failed")
 }
 
 func TestBuildMarkdown_PackageTable(t *testing.T) {
-	md := buildTestMarkdown(singlePassResult())
+	md := buildTestMarkdown(singlePassResult(), 0)
 	assert.Contains(t, md, "example.com/foo")
 }
 
 func TestBuildMarkdown_FailedTestDetails(t *testing.T) {
-	md := buildTestMarkdown(singleFailResult())
+	md := buildTestMarkdown(singleFailResult(), 0)
 	assert.Contains(t, md, "TestBad")
 	assert.Contains(t, md, "expected 1 got 2")
 }
 
 func TestBuildMarkdown_NoFailedSection_WhenAllPass(t *testing.T) {
-	md := buildTestMarkdown(singlePassResult())
+	md := buildTestMarkdown(singlePassResult(), 0)
 	assert.NotContains(t, md, "Failed Tests")
 }
 
@@ -95,26 +98,18 @@ func multiPackageCoverageResults() *coverage.Results {
 	}
 }
 
-func TestBuildMarkdown_CommonRootSubtitle(t *testing.T) {
-	md := buildTestMarkdown(multiPackagePassResult())
-	assert.Contains(t, md, "example.com/mymod")
-}
-
 func TestBuildMarkdown_StripsPrefix(t *testing.T) {
-	md := buildTestMarkdown(multiPackagePassResult())
-	assert.NotContains(t, md, "`example.com/mymod/foo`")
+	md := buildTestMarkdown(multiPackagePassResult(), 0)
+	assert.NotContains(t, md, "example.com/mymod")
 	assert.Contains(t, md, "`foo`")
-}
-
-func TestBuildCoverageMarkdown_CommonRootSubtitle(t *testing.T) {
-	md := buildCoverageMarkdown(multiPackageCoverageResults())
-	assert.Contains(t, md, "example.com/mymod")
+	assert.Contains(t, md, "`bar`")
 }
 
 func TestBuildCoverageMarkdown_StripsPrefix(t *testing.T) {
-	md := buildCoverageMarkdown(multiPackageCoverageResults())
-	assert.NotContains(t, md, "`example.com/mymod/foo`")
+	md := buildCoverageMarkdown(multiPackageCoverageResults(), 0)
+	assert.NotContains(t, md, "example.com/mymod")
 	assert.Contains(t, md, "`foo`")
+	assert.Contains(t, md, "`bar`")
 }
 
 func TestCommonRoot_TwoPackages(t *testing.T) {
@@ -146,23 +141,66 @@ func coverageResults(total float64) *coverage.Results {
 }
 
 func TestBuildCoverageMarkdown_Heading(t *testing.T) {
-	md := buildCoverageMarkdown(coverageResults(82.5))
+	md := buildCoverageMarkdown(coverageResults(82.5), 0)
 	assert.Contains(t, md, "82.5%")
-	assert.Contains(t, md, "Coverage")
+	assert.Contains(t, md, "Statement Coverage")
+}
+
+func TestReadModulePath(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/m\n\ngo 1.27.1\n"), 0o600))
+	sub := filepath.Join(root, "a", "b")
+	require.NoError(t, os.MkdirAll(sub, 0o755))
+
+	assert.Equal(t, "example.com/m", ReadModulePath(sub))
+}
+
+func TestReadModulePath_Comment(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/m // comment\n"), 0o600))
+	assert.Equal(t, "example.com/m", ReadModulePath(dir))
+}
+
+func TestReadModulePath_NoModuleLine(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("go 1.27.1\n"), 0o600))
+	assert.Empty(t, ReadModulePath(dir))
+}
+
+func TestReadModulePath_NoModuleFile(t *testing.T) {
+	assert.Empty(t, ReadModulePath(t.TempDir()))
+}
+
+func TestIsTerminal(t *testing.T) {
+	assert.False(t, isTerminal(nil))
+
+	f, err := os.CreateTemp(t.TempDir(), "not-a-tty")
+	require.NoError(t, err)
+	defer f.Close()
+	assert.False(t, isTerminal(f))
+}
+
+func TestBuildCoverageMarkdown_Statements(t *testing.T) {
+	md := buildCoverageMarkdown(&coverage.Results{
+		Total: 75,
+		Packages: []*coverage.PackageCoverage{
+			{Name: "example.com/m/a", Percent: 75, Covered: 30, Total: 40},
+			{Name: "example.com/m/b", Percent: 75, Covered: 15, Total: 20},
+		},
+	}, 0)
+
+	assert.Contains(t, md, "| Package | Coverage | % | Statements |")
+	assert.Contains(t, md, "| 75.0% | 30/40 |")
+	assert.Contains(t, md, "| 75.0% | 15/20 |")
+	assert.Contains(t, md, "2 package(s), 45/60 statements,")
 }
 
 func TestBuildCoverageMarkdown_PackageTable(t *testing.T) {
-	md := buildCoverageMarkdown(coverageResults(72.0))
-	// common prefix "example.com/" is stripped; short names appear in table
+	md := buildCoverageMarkdown(coverageResults(72.0), 0)
+	assert.Contains(t, md, "| Package | Coverage | % |")
 	assert.Contains(t, md, "`foo`")
 	assert.Contains(t, md, "`bar`")
-	// the common root should appear as a subtitle
-	assert.Contains(t, md, "example.com")
-}
-
-func TestBuildCoverageMarkdown_Icons(t *testing.T) {
-	md := buildCoverageMarkdown(coverageResults(72.0))
-	// foo is 90% → anchor, bar is 55% → lifebuoy
-	assert.Contains(t, md, "⚓️")
-	assert.Contains(t, md, "🛟")
+	assert.Contains(t, md, "90.0%")
+	assert.Contains(t, md, "55.0%")
+	assert.NotContains(t, md, "example.com/foo")
 }

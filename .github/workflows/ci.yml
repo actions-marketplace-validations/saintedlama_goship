@@ -10,12 +10,34 @@ permissions:
 
 jobs:
   ci:
-    name: ci
-    runs-on: ubuntu-latest
+    name: ci (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
       - name: GoShip
+        id: goship
         uses: ./
         with:
           working-directory: '.'
+          min-coverage: 75
+          rerun-fails: 1
+          slowest: 5
+          checks: all
+
+      - name: Upload reports
+        if: ${{ !cancelled() && steps.goship.outputs.export-dir != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: goship-reports-${{ matrix.os }}
+          path: ${{ steps.goship.outputs.export-dir }}

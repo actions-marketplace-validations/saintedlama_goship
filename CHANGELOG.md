@@ -1,5 +1,52 @@
 # Changelog
 
+## [2.3.1](https://github.com/saintedlama/goship/compare/v2.3.0...v2.3.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* remove gh action output bloat ([#19](https://github.com/saintedlama/goship/issues/19)) ([1aed9fb](https://github.com/saintedlama/goship/commit/1aed9fb20d0ed012fbbe7661f8bb2ca2ac0c697d))
+
+## [2.3.0](https://github.com/saintedlama/goship/compare/v2.2.0...v2.3.0) (2026-12-12)
+
+
+### Features
+
+* add coverage ignore patterns ([#17](https://github.com/saintedlama/goship/issues/17)) ([4810bd8](https://github.com/saintedlama/goship/commit/4810bd80961ecabc9ff954dbcc51e931883e512b))
+
+## [2.2.0](https://github.com/saintedlama/goship/compare/v2.1.0...v2.2.0) (2026-12-12)
+
+
+### Features
+
+* add statement count to output ([#15](https://github.com/saintedlama/goship/issues/15)) ([8abd2bc](https://github.com/saintedlama/goship/commit/8abd2bc14f3c33e77772e961531c0ce62e2614aa))
+
+## [2.1.0](https://github.com/saintedlama/goship/compare/v2.0.1...v2.1.0) (2026-12-12)
+
+
+### Features
+
+* add checks to include vet, mod tidy and fmt into checks ([#12](https://github.com/saintedlama/goship/issues/12)) ([e567b29](https://github.com/saintedlama/goship/commit/e567b29787d9f3ba88b23f016ded9af3c3040fa5))
+
+## [2.0.1](https://github.com/saintedlama/goship/compare/v2.0.0...v2.0.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* go module major adjustments ([#11](https://github.com/saintedlama/goship/issues/11)) ([57f70c0](https://github.com/saintedlama/goship/commit/57f70c09ed3b6ff980eba4dd74f90118a397baa9))
+
+## [2.0.0](https://github.com/saintedlama/goship/compare/v1.1.0...v2.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* GoShip v2 replaces the v1 Docker action. The `test`, `vet`, `fmt`, and `github-token` inputs are removed. Test execution and reporting are now configured with `coverage`, `min-coverage`, `rerun-fails`, `slowest`, `format`, `reporter`, `export`, and `export-dir`. Users must switch to `saintedlama/goship@v2` and add `actions/setup-go` when the action builds from source.
+
+### Features
+
+* add improve logging ([1663d8a](https://github.com/saintedlama/goship/commit/1663d8ad6898312c8ac4aa1e25e0597e7fa03323))
+* rewrite with test and coverage focus ([#10](https://github.com/saintedlama/goship/issues/10)) ([36b5f71](https://github.com/saintedlama/goship/commit/36b5f710e3d5a6f6cdd0a72bf1ce2d41f1c4d46f))
+
 ## [1.1.0](https://github.com/saintedlama/goship/compare/v1.0.0...v1.1.0) (2026-03-15)
 
 
